@@ -7,7 +7,7 @@ try {
     # Ignore on runtimes where ServicePointManager is managed automatically
 }
 
-$repo = 'AkaraChen/cc-remote'
+$repo = 'beansmile/cc-remote'
 $installDir = if ($env:CC_REMOTE_INSTALL_DIR) {
     $env:CC_REMOTE_INSTALL_DIR
 } else {
