@@ -1,33 +1,35 @@
-name: Release
+name: CI and release
 
+# Every pull request and push is checked. A push to `release` whose package.json version has no tag yet
+# is also built for all targets and published, so releasing means a pull request into `release` that
+# bumps the version. `main` follows upstream and is never published by itself.
 on:
   push:
-    tags:
-      - "v*"
+    branches: [main, release]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      release: ${{ steps.version.outputs.release }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
-
-      - name: Verify package.json version matches tag
-        run: |
-          TAG_VERSION="${GITHUB_REF_NAME#v}"
-          PKG_VERSION="$(bun -p 'require("./package.json").version')"
-          echo "Tag version: ${TAG_VERSION}"
-          echo "package.json version: ${PKG_VERSION}"
-          if [ "${TAG_VERSION}" != "${PKG_VERSION}" ]; then
-            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ${PKG_VERSION}"
-            exit 1
-          fi
+        with:
+          bun-version: 1.5.0
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -37,6 +39,38 @@ jobs:
 
       - name: Run tests
         run: bun test
+
+      - name: Run daemon e2e
+        run: bun test/e2e/daemon.ts < /dev/null
+
+      - name: Decide whether to release
+        id: version
+        run: |
+          VERSION="$(bun -p 'require("./package.json").version')"
+          TAG="$(git ls-remote --tags origin "refs/tags/v${VERSION}")"
+          RELEASE=false
+          if [ "$GITHUB_REF" = "refs/heads/release" ] && [ -z "$TAG" ]; then RELEASE=true; fi
+          echo "version=${VERSION} release=${RELEASE}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "release=${RELEASE}" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
 
       - name: Build all targets
         run: bun run build
@@ -54,15 +88,24 @@ jobs:
             > SHA256SUMS
           cat SHA256SUMS
 
+      - name: Smoke test the Linux binary
+        run: |
+          chmod +x dist/cc-remote-linux-x64
+          dist/cc-remote-linux-x64 --version | grep -F "${VERSION} "
+        env:
+          VERSION: ${{ needs.check.outputs.version }}
+
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            dist/cc-remote-linux-x64
-            dist/cc-remote-linux-arm64
-            dist/cc-remote-darwin-arm64
-            dist/cc-remote-darwin-x64
-            dist/cc-remote-windows-x64.exe
-            dist/cc-remote-windows-arm64.exe
+        run: |
+          gh release create "v${VERSION}" --target "$GITHUB_SHA" --title "v${VERSION}" --generate-notes --latest \
+            dist/cc-remote-linux-x64 \
+            dist/cc-remote-linux-arm64 \
+            dist/cc-remote-darwin-arm64 \
+            dist/cc-remote-darwin-x64 \
+            dist/cc-remote-windows-x64.exe \
+            dist/cc-remote-windows-arm64.exe \
             dist/SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.check.outputs.version }}

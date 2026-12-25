@@ -4,8 +4,8 @@ import pkg from "../package.json";
 import { home, selfCmd, WINDOWS } from "./platform";
 
 const UPDATE_CMD = WINDOWS
-  ? "irm https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.ps1 | iex"
-  : "curl -fsSL https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.sh | sh";
+  ? "irm https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.ps1 | iex"
+  : "curl -fsSL https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.sh | sh";
 
 const USAGE = `Usage: cc-remote [--host <host>]
        cc-remote [--host <host>] --cli <claude arguments...>
