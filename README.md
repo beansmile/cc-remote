@@ -27,13 +27,13 @@ It's an [ACP](https://agentclientprotocol.com) agent, so it plugs straight into
 **macOS / Linux** (installs to `~/.local/bin/cc-remote`, override with `CC_REMOTE_INSTALL_DIR`):
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.sh | sh
+curl -fsSL https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.sh | sh
 ```
 
 **Windows (PowerShell)** (installs to `%LOCALAPPDATA%\cc-remote\bin\cc-remote.exe` and adds it to your user `PATH`, override with `CC_REMOTE_INSTALL_DIR`):
 
 ```powershell
-irm https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.ps1 | iex
+irm https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.ps1 | iex
 ```
 
 Re-run the same command to update to the latest release.
@@ -43,7 +43,7 @@ Re-run the same command to update to the latest release.
 If you prefer to build from source (requires [Bun](https://bun.sh)):
 
 ```sh
-git clone https://github.com/AkaraChen/cc-remote && cd cc-remote
+git clone https://github.com/beansmile/cc-remote && cd cc-remote
 bun install
 bun run compile    # builds the binary for this machine into dist/cc-remote
 bun link           # puts cc-remote on your PATH, in ~/.bun/bin

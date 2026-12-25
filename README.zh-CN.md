@@ -26,13 +26,13 @@ cc-remote 让 Claude Code 跑在一台你能 ssh 上去的服务器上，而它�
 **macOS / Linux**（安装到 `~/.local/bin/cc-remote`，可通过 `CC_REMOTE_INSTALL_DIR` 覆盖）：
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.sh | sh
+curl -fsSL https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.sh | sh
 ```
 
 **Windows (PowerShell)**（安装到 `%LOCALAPPDATA%\cc-remote\bin\cc-remote.exe` 并自动加入用户 `PATH`，可通过 `CC_REMOTE_INSTALL_DIR` 覆盖）：
 
 ```powershell
-irm https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.ps1 | iex
+irm https://raw.githubusercontent.com/beansmile/cc-remote/main/installer.ps1 | iex
 ```
 
 重新运行同一条命令即可更新到最新版本。
@@ -42,7 +42,7 @@ irm https://raw.githubusercontent.com/AkaraChen/cc-remote/main/installer.ps1 | i
 如果需要从源码构建（需要 [Bun](https://bun.sh)）：
 
 ```sh
-git clone https://github.com/AkaraChen/cc-remote && cd cc-remote
+git clone https://github.com/beansmile/cc-remote && cd cc-remote
 bun install
 bun run compile    # 为当前机器构建二进制，输出到 dist/cc-remote
 bun link           # 把 cc-remote 加到 PATH，位于 ~/.bun/bin

@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-REPO="AkaraChen/cc-remote"
+REPO="beansmile/cc-remote"
 INSTALL_DIR="${CC_REMOTE_INSTALL_DIR:-$HOME/.local/bin}"
 VERSION="${CC_REMOTE_VERSION:-latest}"
 
