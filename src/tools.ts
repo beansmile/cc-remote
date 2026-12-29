@@ -313,6 +313,10 @@ export const write = defineTool(
   },
 );
 
+/** Read does not show line endings, so in a file that only uses CRLF the newlines of an edit mean CRLF. */
+const withEolOf = (text: string, ...parts: string[]) =>
+  text.includes("\r\n") && !/(^|[^\r])\n/.test(text) ? parts.map((p) => p.replace(/\r?\n/g, "\r\n")) : parts;
+
 export const edit = defineTool(
   "Edit",
   "Exact string replacement in a local file (no Read line prefixes). Requires unique old_string unless replace_all is true; empty old_string creates a file.",
@@ -346,13 +350,14 @@ export const edit = defineTool(
     }
 
     if (old_string === "") return err("Cannot create new file - file already exists.");
-    const originalFile = await file.text(), parts = originalFile.split(old_string), matches = parts.length - 1;
+    const originalFile = await file.text(), [from, to] = withEolOf(originalFile, old_string, new_string) as [string, string];
+    const parts = originalFile.split(from), matches = parts.length - 1;
     if (matches === 0) return err(`String to replace not found in file.\nString: ${old_string}`);
     if (matches > 1 && !replaceAll) {
       return err(`Found ${matches} matches of the string to replace, but replace_all is false. To replace all occurrences, set replace_all to true. To replace only one occurrence, please provide more context to uniquely identify the instance.\nString: ${old_string}`);
     }
 
-    const updated = replaceAll ? parts.join(new_string) : `${parts[0]}${new_string}${parts[1]}`;
+    const updated = replaceAll ? parts.join(to) : `${parts[0]}${to}${parts[1]}`;
     await Bun.write(path, updated);
     stashResult({
       tool: "Edit",
@@ -612,7 +617,9 @@ function shellTool(spec: { name: string; description: string; argv: (c: string) 
   );
 }
 
-const common = `Persists cwd across calls (env does not); max output ${MAX_OUTPUT} chars; default timeout 120000ms (max 600000ms); no stdin; supports run_in_background. Prefer Read/Edit/Write/Glob/Grep for file work.`;
+// Spelled out on purpose: with a softer "prefer Edit" hint, models edit files through sed, heredocs and Python scripts.
+const FILE_TOOLS_NOTE = "IMPORTANT: Avoid using this tool to read, search or modify files with `cat`, `head`, `tail`, `sed`, `awk`, `echo`, heredocs or scripts, unless explicitly instructed or after you have verified that a dedicated tool cannot accomplish the task. Read files: use Read. Edit files: use Edit (NOT sed/awk/python). Write files: use Write (NOT echo >/cat <<EOF).";
+const common = `Persists cwd across calls (env does not); max output ${MAX_OUTPUT} chars; default timeout 120000ms (max 600000ms); no stdin; supports run_in_background. ${FILE_TOOLS_NOTE}`;
 export const bash = shellTool({
   name: "Bash",
   description: `Executes a bash command locally and returns combined stdout/stderr. ${common}`,

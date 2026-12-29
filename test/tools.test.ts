@@ -76,6 +76,20 @@ describe("Edit", () => {
     await call(edit, { file_path: file, old_string: "a", new_string: "b", replace_all: true });
     expect(await Bun.file(file).text()).toBe("b b b");
   });
+  test("matches and keeps CRLF line endings", async () => {
+    await Bun.write(file, "a\r\nb\r\nc\r\n");
+    expect((await call(edit, { file_path: file, old_string: "a\nb", new_string: "a\nB1\nB2" })).error).toBe(false);
+    expect((await call(edit, { file_path: file, old_string: "c", new_string: "C1\r\nC2" })).error).toBe(false);
+    expect(await Bun.file(file).text()).toBe("a\r\nB1\r\nB2\r\nC1\r\nC2\r\n");
+  });
+  test("edits files with LF or mixed line endings literally", async () => {
+    await Bun.write(file, "a\nb\n");
+    await call(edit, { file_path: file, old_string: "a\nb", new_string: "a\nc" });
+    expect(await Bun.file(file).text()).toBe("a\nc\n");
+    await Bun.write(file, "a\r\nb\nc\n");
+    await call(edit, { file_path: file, old_string: "b\nc", new_string: "b\nd" });
+    expect(await Bun.file(file).text()).toBe("a\r\nb\nd\n");
+  });
   test("reports a missing string and creates files from an empty old_string", async () => {
     expect((await call(edit, { file_path: file, old_string: "zzz", new_string: "y" })).text).toContain("not found");
     const created = join(dir, "new.txt");
